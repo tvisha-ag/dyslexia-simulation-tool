@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dyslexia Simulation Tool</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#f5f4f1;color:#1a1a1a;min-height:100vh;padding:20px}
+  h1,h2,h3{font-weight:500}
+
+  #root{display:flex;gap:0;min-height:600px;border:1px solid #ddd;border-radius:12px;overflow:hidden;background:#fff;max-width:1200px;margin:0 auto}
+
+  #sidebar{width:280px;min-width:280px;background:#f7f6f3;border-right:1px solid #e5e3de;padding:20px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+  #content{flex:1;padding:28px 36px;overflow-y:auto;transition:all 0.4s ease}
+
+  .sidebar-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px}
+  .section-label{font-size:11px;color:#aaa;margin-top:4px}
+
+  .control-group{display:flex;flex-direction:column;gap:8px}
+  .control-row{display:flex;justify-content:space-between;align-items:center}
+  .control-name{font-size:13px;color:#1a1a1a;font-weight:500}
+  .control-val{font-size:13px;font-weight:500;color:#185fa5;min-width:36px;text-align:right}
+
+  input[type=range]{width:100%;accent-color:#185fa5;cursor:pointer}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between}
+  .toggle-label{font-size:14px;font-weight:500;color:#1a1a1a}
+  .toggle{position:relative;width:44px;height:24px;cursor:pointer}
+  .toggle input{opacity:0;width:0;height:0;position:absolute}
+  .toggle-track{position:absolute;inset:0;background:#ccc;border-radius:12px;transition:background 0.2s}
+  .toggle input:checked ~ .toggle-track{background:#185fa5}
+  .toggle-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;background:white;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+  .toggle input:checked ~ .toggle-thumb{transform:translateX(20px)}
+
+  .divider{height:1px;background:#e5e3de}
+
+  .btn{width:100%;padding:9px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:#fff;color:#1a1a1a;transition:all 0.15s}
+  .btn:hover{background:#f0ede8}
+  .btn-fix{background:#eaf3de;color:#3b6d11;border-color:#c0dd97}
+  .btn-fix:hover{opacity:0.85}
+  .btn-fix.active{background:#27500a;color:#eaf3de;border-color:#27500a}
+  .btn-reset{color:#a32d2d;border-color:#f0a0a0}
+  .btn-reset:hover{background:#fcebeb}
+
+  .legend{display:flex;flex-direction:column;gap:6px}
+  .legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#666}
+  .legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  .content-header{margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid #eee}
+  .content-header h2{font-size:18px;font-weight:500;color:#1a1a1a;margin-bottom:4px}
+  .content-header p{font-size:13px;color:#888}
+
+  .article h1{font-size:22px;font-weight:500;line-height:1.3;color:#1a1a1a;margin-bottom:16px}
+  .article h2{font-size:17px;font-weight:500;line-height:1.4;color:#1a1a1a;margin:24px 0 10px}
+  .article p{font-size:15px;line-height:1.75;color:#1a1a1a;margin-bottom:14px}
+  .article .meta{font-size:12px;color:#aaa;margin-bottom:20px}
+  .article blockquote{border-left:3px solid #ddd;padding:10px 16px;margin:16px 0;color:#666;font-size:14px;font-style:italic}
+
+  .jitter-letter{display:inline-block;animation:none}
+
+  @keyframes jitter-sm{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,0px)}}
+  @keyframes jitter-md{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,2px)}75%{transform:translate(1px,-2px)}}
+  @keyframes jitter-lg{0%,100%{transform:translate(0,0)}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,3px)}75%{transform:translate(2px,-3px)}}
+
+  .swapped{color:#D85A30}
+
+  .fix-applied #article-content{font-family:Arial,sans-serif!important;line-height:2.1!important;letter-spacing:0.04em}
+  .fix-applied #article-content *{font-family:Arial,sans-serif!important;line-height:2.1!important;color:#1a1a1a!important;font-style:normal!important}
+  .fix-applied #article-content p,.fix-applied #article-content h1,.fix-applied #article-content h2{word-spacing:0.1em;max-width:65ch}
+  .fix-applied #article-content blockquote{font-style:normal!important;border-left:4px solid #185fa5}
+
+  .fix-badge{display:none;font-size:11px;padding:3px 8px;border-radius:20px;background:#eaf3de;color:#3b6d11;font-weight:500;margin-top:6px}
+  .fix-badge.visible{display:inline-block}
+
+  .stat-row{display:flex;gap:8px;margin-top:4px}
+  .stat-pill{flex:1;background:#f7f6f3;border-radius:8px;padding:8px;text-align:center}
+  .stat-num{font-size:18px;font-weight:500;color:#1a1a1a}
+  .stat-lbl{font-size:10px;color:#aaa;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div id="root">
+  <div id="sidebar">
+    <div>
+      <div class="sidebar-title">Dyslexia Simulator</div>
+      <div class="section-label">Research &amp; accessibility tool</div>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Simulation active</span>
+      <label class="toggle">
+        <input type="checkbox" id="toggle-sim">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group">
+      <div class="control-row">
+        <span class="control-name">Swap probability</span>
+        <span class="control-val" id="prob-val">0.25</span>
+      </div>
+      <input type="range" id="prob-slider" min="0" max="1" step="0.01" value="0.25">
+      <div class="section-label">P(letter swap) per eligible character</div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-row">
+        <span class="control-name">Jitter intensity</span>
+        <span class="control-val" id="jitter-val">Medium</span>
+      </div>
+      <input type="range" id="jitter-slider" min="0" max="3" step="1" value="1">
+      <div class="section-label">Spatial displacement per letter (px)</div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-row">
+        <span class="control-name">Jitter speed</span>
+        <span class="control-val" id="speed-val">0.8s</span>
+      </div>
+      <input type="range" id="speed-slider" min="2" max="20" step="1" value="8">
+      <div class="section-label">Animation cycle duration</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="stat-row">
+      <div class="stat-pill">
+        <div class="stat-num" id="stat-swapped">0</div>
+        <div class="stat-lbl">swapped</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num" id="stat-jittered">0</div>
+        <div class="stat-lbl">jittering</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-lbl">total chars</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="legend">
+      <div class="sidebar-title">Legend</div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#D85A30"></div>
+        <span>Swapped letter (b&harr;d, p&harr;q, u&harr;n)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#185fa5"></div>
+        <span>Jitter applied</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group">
+      <div class="sidebar-title">Accessibility fix</div>
+      <div class="section-label">Apply dyslexia-friendly typography</div>
+      <div class="fix-badge" id="fix-badge">Accessibility styles applied</div>
+    </div>
+    <button class="btn btn-fix" id="btn-fix">Apply accessibility fixes</button>
+    <button class="btn btn-reset" id="btn-reset">Reset all</button>
+  </div>
+
+  <div id="content">
+    <div class="content-header">
+      <h2>Sample reading corpus</h2>
+      <p>Academic text with varied syntax — headlines, body paragraphs, and a blockquote for comprehensive testing.</p>
+    </div>
+    <div class="article" id="article-content">
+      <h1 id="h1-main">The Neurological Basis of Reading Disorders in Developmental Dyslexia</h1>
+      <div class="meta">Journal of Cognitive Neuroscience &middot; Vol. 34, Issue 8 &middot; Peer-reviewed</div>
+      <p id="p1">Developmental dyslexia is a specific learning disability characterised by difficulties with accurate and fluent word recognition, poor spelling, and decoding abilities. These difficulties typically result from a deficit in the phonological component of language that is often unexpected in relation to other cognitive abilities and the provision of effective classroom instruction.</p>
+      <p id="p2">Recent neuroimaging studies have demonstrated that individuals with dyslexia show reduced activation in posterior brain regions during reading tasks, particularly in the left occipito-temporal region — sometimes called the "visual word form area" — which is thought to be responsible for the rapid and automatic recognition of written words.</p>
+      <h2>Phonological Processing and Working Memory</h2>
+      <p id="p3">The phonological deficit hypothesis remains the dominant theoretical framework for understanding dyslexia. Difficulties in phonological awareness, phonological memory, and rapid automatised naming (RAN) are considered the primary cognitive markers. Children with dyslexia often struggle to segment spoken words into phonemes, blend phonemes together, and hold verbal information in working memory.</p>
+      <blockquote id="bq1">"Reading is not a natural act. Unlike speech, which children acquire spontaneously, reading must be deliberately taught and explicitly learned — and for approximately 10% of the population, this process presents extraordinary challenges." — Stanovich, 2000</blockquote>
+      <h2>Visual Stress and Orthographic Processing</h2>
+      <p id="p4">Beyond phonological difficulties, some researchers have proposed a visual stress component to dyslexia. The magnocellular theory suggests that a subset of dyslexic individuals have an impaired magnocellular visual pathway, leading to unstable visual representations of letters and words. This instability may manifest as letters appearing to move, swap, or blur on the page.</p>
+      <p id="p5">Critically, the visual confusion between letters with similar shapes — particularly b, d, p, and q — is not simply a matter of carelessness or reversed perception, but reflects deeper disruptions in the brain's ability to form stable, orientation-invariant representations of abstract letter symbols during the critical period of reading acquisition.</p>
+      <h2>Implications for Inclusive Design</h2>
+      <p id="p6">Understanding the lived experience of dyslexia has direct implications for the design of educational materials, digital interfaces, and workplace documents. Accessibility best practices — including the use of sans-serif typefaces, increased line spacing, reduced visual clutter, and high-contrast colour palettes — can significantly reduce the cognitive burden on dyslexic readers without diminishing the experience for neurotypical users.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SWAP_MAP = {
+    'b':'d','d':'b','p':'q','q':'p','u':'n','n':'u',
+    'B':'D','D':'B','P':'Q','Q':'P','U':'N','N':'U',
+    'm':'w','w':'m','6':'9','9':'6'
+  };
+  const JITTER_CLASSES = ['','jitter-sm','jitter-md','jitter-lg'];
+  const JITTER_LABELS  = ['Off','Low','Medium','High'];
+
+  let simActive   = false;
+  let swapProb    = 0.25;
+  let jitterLevel = 1;
+  let jitterSpeed = 0.8;
+  let fixActive   = false;
+  let letterSpans = [];
+  let originalHTML = {};
+
+  const articleEl = document.getElementById('article-content');
+  const contentEl = document.getElementById('content');
+
+  function saveOriginals() {
+    ['h1-main','p1','p2','p3','p4','p5','p6','bq1'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) originalHTML[id] = el.innerHTML;
+    });
+  }
+
+  function restoreOriginals() {
+    Object.keys(originalHTML).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = originalHTML[id];
+    });
+    letterSpans = [];
+  }
+
+  function wrapLetters(el) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => {
+        const p = n.parentNode;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        const tag = p.tagName ? p.tagName.toLowerCase() : '';
+        if (['script','style','noscript'].includes(tag)) return NodeFilter.FILTER_REJECT;
+        if (p.classList && p.classList.contains('jitter-letter')) return NodeFilter.FILTER_REJECT;
+        return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+
+    textNodes.forEach(textNode => {
+      const text = textNode.nodeValue;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < text.length; i++) {
+        const ch   = text[i];
+        const span = document.createElement('span');
+        span.classList.add('jitter-letter');
+        span.textContent      = ch;
+        span.dataset.original = ch;
+        if (SWAP_MAP[ch]) span.dataset.swappable = '1';
+        frag.appendChild(span);
+      }
+      textNode.parentNode.replaceChild(frag, textNode);
+    });
+
+    letterSpans = Array.from(articleEl.querySelectorAll('.jitter-letter'));
+  }
+
+  function applySimulation() {
+    let swapCount = 0, jitterCount = 0;
+    letterSpans.forEach(span => {
+      const orig = span.dataset.original;
+      span.className     = 'jitter-letter';
+      span.style.animation = '';
+
+      if (simActive && span.dataset.swappable && Math.random() < swapProb) {
+        span.textContent = SWAP_MAP[orig];
+        span.classList.add('swapped');
+        swapCount++;
+      } else {
+        span.textContent = orig;
+      }
+
+      if (simActive && jitterLevel > 0 && orig.trim()) {
+        const jClass = JITTER_CLASSES[jitterLevel];
+        if (jClass) {
+          const delay = (Math.random() * jitterSpeed).toFixed(2) + 's';
+          const dur   = (jitterSpeed * (0.5 + Math.random() * 0.5)).toFixed(2) + 's';
+          span.style.animation = `${jClass} ${dur} ${delay} steps(1) infinite`;
+          jitterCount++;
+        }
+      }
+    });
+    document.getElementById('stat-swapped').textContent  = swapCount;
+    document.getElementById('stat-jittered').textContent = jitterCount;
+    document.getElementById('stat-total').textContent    = letterSpans.filter(s => s.dataset.original.trim()).length;
+  }
+
+  function fullRebuild() {
+    restoreOriginals();
+    if (simActive) { wrapLetters(articleEl); applySimulation(); }
+  }
+
+  saveOriginals();
+
+  document.getElementById('toggle-sim').addEventListener('change', e => {
+    simActive = e.target.checked;
+    fullRebuild();
+    if (!simActive) {
+      document.getElementById('stat-swapped').textContent  = 0;
+      document.getElementById('stat-jittered').textContent = 0;
+      document.getElementById('stat-total').textContent    = 0;
+    }
+  });
+
+  document.getElementById('prob-slider').addEventListener('input', e => {
+    swapProb = parseFloat(e.target.value);
+    document.getElementById('prob-val').textContent = swapProb.toFixed(2);
+    if (simActive) applySimulation();
+  });
+
+  document.getElementById('jitter-slider').addEventListener('input', e => {
+    jitterLevel = parseInt(e.target.value);
+    document.getElementById('jitter-val').textContent = JITTER_LABELS[jitterLevel];
+    if (simActive) applySimulation();
+  });
+
+  document.getElementById('speed-slider').addEventListener('input', e => {
+    const raw   = parseInt(e.target.value);
+    jitterSpeed = parseFloat((raw * 0.1).toFixed(1));
+    document.getElementById('speed-val').textContent = jitterSpeed.toFixed(1) + 's';
+    if (simActive) applySimulation();
+  });
+
+  document.getElementById('btn-fix').addEventListener('click', () => {
+    fixActive = !fixActive;
+    contentEl.classList.toggle('fix-applied', fixActive);
+    const btn   = document.getElementById('btn-fix');
+    const badge = document.getElementById('fix-badge');
+    btn.textContent = fixActive ? 'Remove accessibility fixes' : 'Apply accessibility fixes';
+    btn.classList.toggle('active', fixActive);
+    badge.classList.toggle('visible', fixActive);
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    simActive = false; swapProb = 0.25; jitterLevel = 1; jitterSpeed = 0.8; fixActive = false;
+    document.getElementById('toggle-sim').checked    = false;
+    document.getElementById('prob-slider').value     = 0.25;
+    document.getElementById('jitter-slider').value   = 1;
+    document.getElementById('speed-slider').value    = 8;
+    document.getElementById('prob-val').textContent  = '0.25';
+    document.getElementById('jitter-val').textContent= 'Medium';
+    document.getElementById('speed-val').textContent = '0.8s';
+    document.getElementById('stat-swapped').textContent  = 0;
+    document.getElementById('stat-jittered').textContent = 0;
+    document.getElementById('stat-total').textContent    = 0;
+    contentEl.classList.remove('fix-applied');
+    document.getElementById('btn-fix').textContent = 'Apply accessibility fixes';
+    document.getElementById('btn-fix').classList.remove('active');
+    document.getElementById('fix-badge').classList.remove('visible');
+    restoreOriginals();
+  });
+</script>
+</body>
+</html>
