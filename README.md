@@ -4,7 +4,7 @@ Interactive browser tool for UI/UX designers to experience reading
 through the lens of developmental dyslexia.
 
 ## Live Demo
-https://yourusername.github.io/dyslexia-simulation-tool
+https://tvisha-ag.github.io/dyslexia-simulation-tool
 
 ## Features
 - Stochastic letter-swap algorithm (b↔d, p↔q, u↔n) with adjustable probability P
